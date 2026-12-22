@@ -1,0 +1,264 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 4644,
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 24,
+      "bufferView": 0,
+      "byteOffset": 9288
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1246,
+      "max": [
+        0.0487031415104866,
+        0.34814485907554626,
+        0.0487031415104866
+      ],
+      "min": [
+        -0.0487031415104866,
+        0.00041017401963472366,
+        -0.0487031415104866
+      ],
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1246,
+      "bufferView": 1,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1246,
+      "bufferView": 1,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 16,
+      "max": [
+        0.005920010153204203,
+        0.36595451831817627,
+        0.005617181770503521
+      ],
+      "min": [
+        -0.005966186989098787,
+        0.34218209981918335,
+        -0.0062690237537026405
+      ],
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 16,
+      "bufferView": 2,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 16,
+      "bufferView": 2,
+      "byteOffset": 24
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 9336,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9336,
+      "byteLength": 39872,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 49208,
+      "byteLength": 512,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 3,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    },
+    {
+      "source": 4,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "brass_candleholders_flame_diff",
+      "mimeType": "image/webp",
+      "uri": "brass_candleholders_flame_diff_1k.webp"
+    },
+    {
+      "name": "brass_candleholders_flame_diff",
+      "mimeType": "image/webp",
+      "uri": "brass_candleholders_flame_diff_1k.webp"
+    },
+    {
+      "name": "brass_candleholders_01_nor_gl",
+      "mimeType": "image/webp",
+      "uri": "brass_candleholders_01_nor_gl_1k.webp"
+    },
+    {
+      "name": "brass_candleholders_01_diff",
+      "mimeType": "image/webp",
+      "uri": "brass_candleholders_01_diff_1k.webp"
+    },
+    {
+      "name": "brass_candleholders_01_metal-brass_candleholders_01_rough",
+      "mimeType": "image/webp",
+      "uri": "brass_candleholders_01_arm_1k.webp"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "brass_candleholders.bin",
+      "byteLength": 49720
+    }
+  ],
+  "materials": [
+    {
+      "name": "brass_candleholders_flame",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "emissiveFactor": [
+        1,
+        1,
+        1
+      ],
+      "emissiveTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_ior": {
+          "ior": 1.4500000476837158
+        },
+        "KHR_materials_specular": {
+          "specularFactor": 0
+        }
+      }
+    },
+    {
+      "name": "brass_candleholders_01",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 2
+        },
+        "metallicRoughnessTexture": {
+          "index": 4
+        }
+      },
+      "normalTexture": {
+        "index": 3
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Vert.005",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 2,
+            "NORMAL": 3,
+            "TEXCOORD_0": 4
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 0
+        },
+        {
+          "attributes": {
+            "POSITION": 5,
+            "NORMAL": 6,
+            "TEXCOORD_0": 7
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 1
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "brass_candleholder_01",
+      "translation": [
+        -0.4000000059604645,
+        0,
+        0
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_ior",
+    "KHR_materials_specular"
+  ]
+}

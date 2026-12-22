@@ -1,0 +1,28 @@
+{
+  "name": "little-wins",
+  "productName": "Little Wins",
+  "version": "1.0.0",
+  "description": "A pocket diary for the good moments, on your desktop.",
+  "private": true,
+  "author": "Rayen12348 <174205183+Rayen12348@users.noreply.github.com>",
+  "homepage": "https://github.com/Rayen12348/little-wins",
+  "main": "main.js",
+  "desktopName": "little-wins.desktop",
+  "scripts": {
+    "start": "bin/little-wins",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "43.8.9",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.rayen12348.littlewins",
+    "files": ["*.js", "icon.png", "app/**/*"],
+    "linux": { "target": ["AppImage", "deb"], "icon": "icon.png", "category": "Utility", "executableName": "little-wins", "artifactName": "Little-Wins-linux.${ext}" },
+    "win": { "target": "nsis", "icon": "icon.png", "artifactName": "Little-Wins-windows.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false },
+    "mac": { "target": { "target": "dmg", "arch": ["arm64", "x64"] }, "icon": "icon.png", "identity": "-", "hardenedRuntime": false, "category": "public.app-category.lifestyle", "artifactName": "Little-Wins-mac-${arch}.${ext}" }
+  }
+}

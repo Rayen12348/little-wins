@@ -1,0 +1,93 @@
+/* The room behind everything, the slips of paper in it, and the books while they are being read in it. */
+@font-face { font-family: "IM Fell English SC"; src: url("../fonts/IMFellEnglishSC.ttf"); }
+#room { position: fixed; inset: 0; width: 100vw; height: 100vh; display: none; outline: none; touch-action: none; }
+body.room { background: #050403; }
+body.room #room { display: block; }
+/* behind an open book the room is dark and out of focus (it is drawn with few pixels then: blurring it here would cost far more) */
+body.room.reading #dusk { background-color: rgba(3, 1, 0, .5); }
+#veil { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: #120702; opacity: 0; will-change: opacity; }
+body:not(.reading) #veil { visibility: hidden; }
+/* the corners fall away, and there is a little grain, as in an old photograph */
+#dusk { position: fixed; inset: 0; pointer-events: none; display: none; background: radial-gradient(120% 105% at 48% 46%, transparent 52%, rgba(3, 1, 0, .62) 100%); }
+body.room #dusk { display: block; transition: background-color 420ms ease; }
+body.room #desk { background: transparent !important; pointer-events: none; opacity: 0; transition: opacity 80ms linear; }
+body.room.reading #desk { opacity: 1; pointer-events: auto; }
+body.room:not(.reading) #desk * { pointer-events: none !important; }
+body.room #dim, body.room #desk > #hint:has(button) { display: none; }
+body.room #hint:not(:empty):not(:has(button)) { visibility: visible; }
+/* The four diaries are bound as old as everything else in here: brown ink, headings set in old type, a printed border, square leaves. */
+body.room { --ink: #2c1a0c; --red: #7e2219; --slip: #ecdcb2; --type: "IM Fell English SC", serif; }
+.stamp.gilt { font-family: "IM Fell English SC", serif; color: #dfae54; text-shadow: 0 -1.5px 0 rgba(13, 4, 0, .75), 0 1.4px 0 rgba(255, 217, 160, .25); }
+.old .page.left, .old .paper.left { border-radius: calc(var(--u) * .35) 0 0 calc(var(--u) * .35); } .old .page.right, .old .paper.right { border-radius: 0 calc(var(--u) * .35) calc(var(--u) * .35) 0; }
+.old .page::before { border: 1px solid rgba(116, 52, 24, .42); outline: 1px solid rgba(116, 52, 24, .2); outline-offset: calc(var(--u) * -.42); inset: calc(var(--u) * 1.05); }
+.old .page.right::before { left: calc(var(--u) * 2.9); } .old .page.left::before { right: calc(var(--u) * 2.3); }
+.old #flat[data-rule="dots"] .page::before { background-image: radial-gradient(circle, rgba(110, 62, 24, .36) 0, rgba(110, 62, 24, .36) calc(var(--u) * .09), transparent calc(var(--u) * .14)); }
+.old #flat[data-rule="lines"] .page::before { background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(116, 62, 24, .24) calc(100% - 1px)); }
+.old #flat[data-rule="grid"] .page::before { background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(116, 62, 24, .17) calc(100% - 1px)), linear-gradient(to right, transparent calc(100% - 1px), rgba(116, 62, 24, .17) calc(100% - 1px)); }
+.old .month, .old .sLabel, .old .tab:not(.more) { font-family: var(--type); }
+.old .month { font-size: calc(var(--u) * 4.1); letter-spacing: .01em; } .old .sLabel { font-size: calc(var(--u) * 2.1); } .old .moods .sLabel { font-size: calc(var(--u) * 1.8); } .old .sCount { font-family: var(--hand); font-size: calc(var(--u) * 1.95); } .old .sLabel button { font-family: var(--hand); font-size: calc(var(--u) * 1.95); }
+.old .tab { --c: #d3bb84 !important; color: #3a1c0c; border-radius: 0 calc(var(--u) * .3) calc(var(--u) * .3) 0; background: linear-gradient(90deg, rgba(90, 50, 14, .4), transparent 30%, transparent 80%, rgba(90, 50, 14, .22)), var(--c); }
+.old .print { background: #efe2c0; } .old .print img { filter: sepia(.28) saturate(.92) contrast(.96) brightness(.97); }
+.old .print::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 120% at 45% 40%, transparent 60%, rgba(96, 52, 14, .24)); }
+.old .tape { background: #c9ab6c; opacity: .82; }
+.old .slip, .old #look { background: var(--slip); } .old .swatch { box-shadow: 0 0 0 calc(var(--u) * .25) var(--slip), 0 0 0 calc(var(--u) * .4) transparent; } .old .swatch.on { box-shadow: 0 0 0 calc(var(--u) * .25) var(--slip), 0 0 0 calc(var(--u) * .45) var(--ink); }
+.old .plus:hover { background: rgba(255, 244, 210, .3); } .old .wBar.now i { background: rgb(from var(--ink) r g b / .55); }
+.old .pslot.right::after { border-top-left-radius: calc(var(--u) * .7); background: linear-gradient(135deg, #cbb27a 0, #eddcae 26%, #d9c08a 44%, #a98a50 50%, rgba(60, 34, 10, .34) 50%, rgba(60, 34, 10, .05) 100%); }
+.old .pslot.left::after { border-top-right-radius: calc(var(--u) * .7); background: linear-gradient(225deg, #cbb27a 0, #eddcae 26%, #d9c08a 44%, #a98a50 50%, rgba(60, 34, 10, .34) 50%, rgba(60, 34, 10, .05) 100%); }
+body:has(#reader:not([hidden])) #flat { visibility: hidden !important; }      /* one book in the hands at a time */
+/* slips and cards lying about in the room are of the same old paper */
+body.room :is(.paperCard, #wCard, #zCard.text, #rPanel, #rLabel, #toast) { background-color: var(--slip); }
+body.room #tabs .tab:not(.more):not(.home) { display: none; }
+body:not(.room) .tab.home { display: none; }
+
+#rHelp:empty, #roomUi[hidden], #rPanel[hidden], #rBack[hidden], #rLabel[hidden] { display: none; }
+#roomUi { font-family: var(--hand); color: var(--ink); }
+#rLabel { position: fixed; z-index: 6; pointer-events: none; padding: 3px 11px 4px; background: #f1e5c8; border-radius: 2px; font-size: 16px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); rotate: -.6deg; }
+#rHelp { position: fixed; left: 50%; translate: -50% 0; top: 16px; white-space: nowrap; padding: 4px 16px 6px; background: rgba(20, 12, 6, .55); border-radius: 3px; pointer-events: none; font-size: 15px; color: #d8c397; opacity: .8; text-shadow: 0 1px 4px #000; }
+#rBack { position: fixed; left: 18px; top: 16px; }
+#rBack, #rMenu { font: 17px var(--hand); color: #e8d6ac; background: rgba(20, 12, 6, .5); border: 1px solid rgba(232, 214, 172, .28); border-radius: 3px; padding: 5px 14px; cursor: pointer; }
+#rMenu { position: fixed; right: 18px; top: 16px; padding: 3px 13px 5px; font-size: 20px; }
+#rBack:hover, #rMenu:hover { color: #fff3d6; border-color: rgba(232, 214, 172, .6); }
+#rPanel { position: fixed; box-sizing: border-box; background: #f1e5c8; border-radius: 2px; box-shadow: 0 14px 44px rgba(0, 0, 0, .6); padding: 16px 18px 14px; font-size: 17px; rotate: -.4deg; }
+#rPanel.deck { left: 22px; bottom: 26px; width: min(300px, 86vw); max-height: min(64vh, 520px); display: flex; flex-direction: column; }
+#rPanel.crate { left: 50%; bottom: 40px; translate: -50% 0; width: min(430px, 92vw); text-align: center; }
+#rPanel button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#rPanel button:focus-visible, #rBack:focus-visible, #rMenu:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.pTitle { font-size: 24px; line-height: 1.12; color: var(--red); overflow-wrap: anywhere; } .pBy { font-size: 16px; opacity: .75; margin: 2px 0 8px; }
+.pTracks { flex: 1; min-height: 60px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgb(from var(--ink) r g b / .25) transparent; margin: 0 -6px; }
+.pSide { font-size: 14px; color: var(--red); opacity: .7; margin: 6px 6px 1px; } .pSide.on { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+#rPanel .pTrack { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 3px 6px; text-align: left; border-radius: 2px; } .pTrack:hover { background: rgb(from var(--ink) r g b / .08) !important; }
+.pTrack span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pTrack i { font-style: normal; font-size: 14px; opacity: .65; white-space: nowrap; align-self: center; } .pTrack.now { color: var(--red) !important; } .pTrack.now i { opacity: 1; }
+.pTools { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgb(from var(--ink) r g b / .3); } .crate .pTools { justify-content: center; }
+.pTools button { text-decoration: underline !important; text-decoration-color: rgb(from var(--red) r g b / .5) !important; text-underline-offset: 4px; } .pTools button:hover, #rPanel .big:hover { color: var(--red); }
+#rPanel .big { display: inline-block; margin-top: 4px; font-size: 21px; padding: 3px 16px 5px; border: 1.5px solid var(--red); border-radius: 3px; }
+#rPanel.drawer { left: 22px; bottom: 26px; width: min(272px, 86vw); max-height: min(70vh, 560px); display: flex; flex-direction: column; } #rPanel .dName { font-family: var(--type); font-size: 25px; color: var(--red); background: none; border: 0; border-bottom: 1px dashed transparent; outline: none; padding: 0 0 2px; width: 100%; min-width: 0; } #rPanel .dName:hover, #rPanel .dName:focus { border-bottom-color: rgb(from var(--ink) r g b / .4); }
+.dList { flex: 0 1 auto !important; min-height: 0 !important; margin-top: 4px !important; } .dList .pBy { padding: 0 6px; } .dNext { border-top: 0 !important; margin-top: 6px !important; padding-top: 0 !important; font-size: 15px; opacity: .8; }
+.pTitle { font-family: "IM Fell English SC", serif; }
+/* something out of a drawer */
+#thing .paperCard { width: min(520px, 92vw); max-height: 92vh; padding: 20px 24px 16px; display: flex; flex-direction: column; gap: 12px; animation: quickIn 170ms ease-out; } #thing[data-kind="picture"] .paperCard { width: auto; max-width: min(1100px, 92vw); }
+#tName { font: 25px "IM Fell English SC", serif; color: var(--red); background: none; border: 0; border-bottom: 1px dashed transparent; outline: none; padding: 0; min-width: 0; width: 100%; text-overflow: ellipsis; } #tName[hidden] { display: none; } #tName:hover, #tName:focus { border-bottom-color: rgb(from var(--ink) r g b / .4); }
+#tShow { min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; } #tShow img { display: block; align-self: center; max-width: 100%; max-height: 70vh; min-width: min(280px, 80vw); object-fit: contain; border: 9px solid #f3e8cb; box-sizing: border-box; box-shadow: 0 3px 16px rgba(50, 26, 6, .5); }
+#tShow textarea { width: 100%; height: min(300px, 46vh); box-sizing: border-box; resize: none; font: 21px/32px var(--hand); color: var(--ink); background: repeating-linear-gradient(transparent 0 31px, rgba(70, 84, 120, .24) 31px 32px) local; border: 0; outline: none; padding: 0 4px; scrollbar-width: thin; } #tShow textarea::placeholder { color: rgb(from var(--ink) r g b / .42); }
+#tShow audio { width: 100%; filter: sepia(.6) brightness(.96); } .tWhat { overflow-wrap: anywhere; opacity: .8; max-height: 30vh; overflow: hidden auto; } .card #tShow .big { font-size: 21px; padding: 3px 18px 5px; border: 1.5px solid var(--red); border-radius: 3px; color: var(--red); }
+#tTools { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 10px; border-top: 1px dashed rgb(from var(--ink) r g b / .3); } .card #tTools button { text-decoration: underline; text-decoration-color: rgb(from var(--red) r g b / .5); text-underline-offset: 4px; } #tTools button:hover { color: var(--red); }
+@media (max-width: 760px), (max-height: 560px) { #rPanel.drawer { max-height: 38vh; bottom: 12px; left: 12px; } #rPanel.deck { max-height: 40vh; bottom: 12px; left: 12px; } #rHelp { display: none; } }
+
+#albums .paperCard { width: min(620px, 92vw); height: min(600px, 86vh); padding: 20px 14px 12px; display: flex; flex-direction: column; }
+#aTop { display: flex; align-items: baseline; gap: 16px; padding: 0 12px 12px; }
+#aField { flex: 1; min-width: 0; font: inherit; font-size: 27px; color: inherit; background: none; border: 0; outline: none; border-bottom: 1px dashed rgb(from var(--ink) r g b / .4); } #aField::placeholder { color: rgb(from var(--ink) r g b / .42); }
+#aFolder { white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgb(from var(--red) r g b / .5); }
+#aList { flex: 1; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgb(from var(--ink) r g b / .25) transparent; }
+.card .aRow { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 7px 12px; text-align: left; border-radius: 3px; } .card .aRow:hover:enabled { background: rgb(from var(--ink) r g b / .08); }
+.aRow img { width: 58px; height: 58px; object-fit: cover; background: rgb(from var(--ink) r g b / .12); box-shadow: 0 1px 5px rgba(45, 32, 18, .4); } .aText { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; } .aText b { font-weight: normal; font-size: 19px; } .aText span { font-size: 15px; opacity: .7; } .aText > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aState { color: var(--red); } .aRow:disabled { opacity: .6; cursor: default; }
+#aFoot { font-size: 15px; color: rgb(from var(--ink) r g b / .7); padding: 10px 12px 0; }
+/* a book that is not the wins has blank pages until its own are laid on them */
+body.room:not([data-book="wins"]) .pslot { visibility: hidden; }
+#desk .tab.home { font-size: calc(var(--u) * 1.75); --c: #e6d9b8; }
+#room { opacity: 0; transition: opacity 1.4s ease; }
+#room.lit { opacity: 1; }
+body.room:not(.settled)::after { content: "lighting the candle\2026"; position: fixed; left: 0; right: 0; top: 48%; text-align: center; font-size: 20px; color: #b98f55; animation: tipIn 600ms 500ms ease both; }
+@keyframes tipIn { from { opacity: 0; } }
+#albums[data-kind="books"] .aRow { grid-template-columns: 46px minmax(0, 1fr) auto; } #albums[data-kind="books"] .aRow img { width: 44px; height: 64px; }
+.aRow.free .aText span { color: #2f5a34; opacity: 1; }

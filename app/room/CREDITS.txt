@@ -1,0 +1,6 @@
+Models and materials in this folder are from Poly Haven (polyhaven.com), released as CC0: free for any use.
+models: brass_candleholders, mantel_clock_01, marble_bust_01, standing_picture_frame_01, round_spectacles, brass_vase_01, potted_plant_04
+tex: rosewood_veneer1, dark_wood, wood_table_worn, brown_leather, leather_white, decrepit_wallpaper
+The record player, the records, the shelf, every book on it and the flame are made in js/room/.
+three.js (../vendor/three) is MIT licensed.
+Classics on the shelf are fetched from Project Gutenberg (gutenberg.org) when first opened; books are found through Open Library (openlibrary.org).

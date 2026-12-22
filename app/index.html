@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Little Wins</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; media-src 'self'; connect-src 'self' blob: data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/desktop.css">
+<link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/room.css">
+<link rel="stylesheet" href="css/reader.css">
+</head>
+<body class="is-shut">
+<canvas id="room" aria-label="A desk by candlelight: a shelf of books, a crate of records, a record player"></canvas>
+<div id="dusk"></div>
+<div id="veil"></div>
+<div id="roomUi" hidden>
+  <button id="rBack" type="button" hidden>&larr; back</button><button id="rMenu" type="button" title="add or do anything (ctrl+K)">+</button>
+  <div id="rLabel" hidden></div><div id="rPanel" hidden></div><div id="rHelp"></div>
+</div>
+<div id="desk">
+  <div id="dim"></div>
+  <div id="hint" class="hit"></div>
+  <div id="book" class="hit" tabindex="0" role="button" aria-label="Open the diary"><div id="lift"></div></div>
+  <div id="stamp" class="stamp"></div>
+  <div id="flat">
+    <div id="base"><div id="slotR" class="pslot right"></div></div>
+    <div id="tailPlain"></div>
+    <div id="tailOpen"></div>
+    <div id="tailHit" role="button" aria-label="Turn to the latest page" title="latest page"></div>
+    <div id="ribR"></div>
+    <div id="tailShut"></div>
+    <div id="leaf"><div id="front"><div id="stampFlat" class="stamp"></div><i class="lDark"></i></div><div id="back"><div id="slotL" class="pslot left"></div><i class="lDark"></i></div></div>
+    <div id="pre"></div>
+    <div id="turn">
+      <div id="tCur"><div id="tCurPaper" class="paper"></div></div>
+      <div id="tRib"><div id="tRibG"></div></div>
+      <div id="tCast"><div id="tCastG"></div></div>
+      <div id="tDrop"><div id="tFlap"><div id="tFlapPaper" class="paper"></div></div></div>
+      <div id="tCurl"><div id="tCurlG"></div></div>
+    </div>
+    <div id="sect" hidden><div id="sectL" class="spage page left"></div><div id="sectR" class="spage page right"></div></div>
+    <div id="sturn" hidden></div>
+    <div id="look" hidden></div>
+  </div>
+  <div id="tabs" class="hit" role="navigation" aria-label="Parts of the notebook"></div>
+</div>
+<div id="reader" hidden role="dialog" aria-label="A book from the shelf">
+  <div id="rdMeasure"></div>
+  <div id="rdBook"><div id="rdBoardL" class="rdBoard"></div><div id="rdBoardR" class="rdBoard"></div><div id="rdJacket"><canvas></canvas></div></div>
+  <div id="rdToc" hidden></div><div id="rdBar"></div>
+</div>
+<div id="fx"></div>
+<div id="zoom" class="hit" hidden>
+  <div id="zDim"></div>
+  <div id="zCard"><img id="zImg" alt="" draggable="false"></div>
+  <div id="zNote">
+    <textarea id="zField" rows="2" maxlength="280" placeholder="add a note" aria-label="Note"></textarea>
+    <div id="zBar"><input id="zDate" type="date" aria-label="Day of this win"><button id="zStar" type="button" aria-pressed="false">star it</button><span id="zCount"></span><button id="zDel" type="button">tear it out</button><span id="zSure" hidden>remove this win? <button id="zYes" type="button">yes</button> <button id="zNo" type="button">no</button></span></div>
+  </div>
+</div>
+<div id="write" class="hit" hidden>
+  <div id="wCard">
+    <div id="wTitle">What went well?</div>
+    <img id="wPic" alt="" hidden>
+    <textarea id="wField" rows="3" maxlength="280" aria-label="What went well?"></textarea>
+    <div id="wHelp">enter keeps it &middot; esc puts it away &middot; a picture can be pasted in</div>
+  </div>
+</div>
+<div id="find" class="card" hidden role="dialog" aria-label="Find a win">
+  <div class="paperCard">
+    <div id="fTop"><input id="fField" placeholder="find a win or a note" autocomplete="off" spellcheck="false" aria-label="Find a win or a note"><button id="fStar" type="button" aria-pressed="false">&#9733; only</button></div>
+    <div id="fList" role="listbox" aria-label="Results"></div>
+    <div id="fFoot"></div>
+  </div>
+</div>
+<div id="quick" class="card" hidden role="dialog" aria-label="Add or do anything">
+  <div class="paperCard">
+    <input id="qField" placeholder="type anything, or pick one" autocomplete="off" spellcheck="false" aria-label="Type anything">
+    <div id="qList" role="listbox" aria-label="What to do with it"></div>
+    <div id="qFoot">arrows choose &middot; enter does it &middot; esc closes</div>
+  </div>
+</div>
+<div id="albums" class="card" hidden role="dialog" aria-label="Add an album or a book">
+  <div class="paperCard">
+    <div id="aTop"><input id="aField" placeholder="an album, or who made it" autocomplete="off" spellcheck="false" aria-label="What to look for"><button id="aFolder" type="button">from a folder&hellip;</button></div>
+    <div id="aList"></div>
+    <div id="aFoot"></div>
+  </div>
+</div>
+<div id="thing" class="card" hidden role="dialog" aria-label="Something from a drawer">
+  <div class="paperCard" tabindex="-1">
+    <input id="tName" spellcheck="false" autocomplete="off" maxlength="80" aria-label="What it is called">
+    <div id="tShow"></div>
+    <div id="tTools"></div>
+  </div>
+</div>
+<div id="toast" class="hit" role="status" hidden></div>
+<div id="year" class="card" hidden role="dialog" aria-label="The year">
+  <div class="paperCard" tabindex="-1">
+    <div id="yTop"><button id="yPrev" type="button" aria-label="Year before">&larr;</button><span id="yTitle"></span><button id="yNext" type="button" aria-label="Year after">&rarr;</button><span id="yStats"></span></div>
+    <div id="yGrid"></div>
+    <div id="yFoot"></div>
+  </div>
+</div>
+<div id="hello" class="hit" hidden>
+  <div id="hTitle">hello.</div>
+  <p>This is a diary for the good moments: a kind message, a green build, a finished run. Drop or paste a screenshot on the book and it gets taped in.</p>
+  <label class="hrow"><span>call it</span><input id="hName" maxlength="28" placeholder="little wins" autocomplete="off" spellcheck="false"></label>
+  <div class="hrow"><span>cover</span><div id="hCovers" class="hopts"></div></div>
+  <div class="hrow"><span>writing</span><div id="hFonts" class="lfonts"></div></div>
+  <p id="hWhere">Your wins are plain files in Documents / Little Wins. Nothing you write is uploaded. It lives on a shelf beside today, notes, habits and real books to read. There is a record player there too.</p>
+  <div id="hGo"><button id="hMain" type="button">light the candle</button></div>
+</div>
+<input id="pick" type="file" accept=".json,application/json" hidden>
+<input id="pics" type="file" accept="image/*" multiple hidden>
+<script src="js/mac.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
