@@ -6,12 +6,12 @@ const { Albums, readSearch, explain } = require("../albums.js");
 
 async function fresh(t, opt) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "lw-albums-"));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   return { root, a: new Albums(root, (f) => fs.rm(f, { recursive: true }), path.join(root, "tmp"), opt) };
 }
 // a stand-in for yt-dlp: lists two tracks; "downloads" one slowly, in pieces
 async function fake(root) {
-  const f = path.join(root, "yt");
+  const f = path.join(root, "yt.cjs");
   await fs.writeFile(f, `#!/usr/bin/env node
 const a = process.argv.slice(2), fs = require("node:fs"), url = a.at(-1);
 if (a.includes("-J")) { console.log(JSON.stringify({ title: "Album - X", entries: [{ id: "aaaaaaaaaaa", title: "One", duration: 100 }, { id: "bbbbbbbbbbb", title: "Two", duration: 50.4 }, { id: "bad id" }] })); process.exit(0); }
@@ -29,7 +29,7 @@ test("search results: only real albums, with what is needed to add one", () => {
   assert.deepEqual(r, [{ playlist: LIST, title: "Kind Of Blue", artist: "Miles Davis", kind: "Album", year: "1959", thumb: "big" }]);
 });
 test("adding, listing again, no doubles, removing", async (t) => {
-  const { root, a } = await fresh(t); a.ytdlp = await fake(root);
+  const { root, a } = await fresh(t); a.ytdlp = process.execPath; a.before = [await fake(root)];
   const x = await a.add({ playlist: LIST, title: "X", artist: "Y", year: "1959", thumb: "https://evil.example/x.jpg" });
   assert.deepEqual(x.tracks, [{ title: "One", seconds: 100 }, { title: "Two", seconds: 50 }]); assert.equal(x.cover, false);
   await assert.rejects(a.add({ playlist: LIST }), /already/); await assert.rejects(a.add({ playlist: "--exec=x" }), /not an album/);
@@ -38,7 +38,7 @@ test("adding, listing again, no doubles, removing", async (t) => {
   await a.remove(x.id); assert.deepEqual(await a.list(), []);
 });
 test("a track plays while it is still arriving, and can be asked for from the middle", async (t) => {
-  const { root, a } = await fresh(t); a.ytdlp = await fake(root);
+  const { root, a } = await fresh(t); a.ytdlp = process.execPath; a.before = [await fake(root)];
   const x = await a.add({ playlist: LIST, title: "X" });
   const r = await a.respond(x.id, 0, "bytes=150000-");
   assert.equal(r.status, 206); assert.equal(r.headers.get("content-range"), "bytes 150000-399999/400000"); assert.equal(a.jobs.get("aaaaaaaaaaa").done, false);
@@ -48,7 +48,7 @@ test("a track plays while it is still arriving, and can be asked for from the mi
   a.close(); await assert.rejects(fs.stat(a.tmp));
 });
 test("the track the needle is on goes before one fetched ahead", async (t) => {
-  const { root, a } = await fresh(t); a.ytdlp = await fake(root);
+  const { root, a } = await fresh(t); a.ytdlp = process.execPath; a.before = [await fake(root)];
   const x = await a.add({ playlist: LIST, title: "X" });
   a.all.get(x.id).tracks.push({ title: "Three", seconds: 9, video: "ccccccccccc" });
   a.fetch(x.id, 0); const r = await a.respond(x.id, 2); assert.equal((await r.arrayBuffer()).byteLength, 400000);

@@ -49,8 +49,9 @@ function explain(e) {
 }
 
 class Albums {
-  constructor(root, trash, tmp, { ytdlp = fs.existsSync("/usr/bin/yt-dlp") ? "/usr/bin/yt-dlp" : "yt-dlp", get = fetch } = {}) {
-    this.dir = path.join(root, "albums"); this.trash = trash; this.tmp = tmp; this.ytdlp = ytdlp; this.get = get;
+  constructor(root, trash, tmp, { ytdlp = fs.existsSync("/usr/bin/yt-dlp") ? "/usr/bin/yt-dlp" : "yt-dlp", before = [], get = fetch } = {}) {
+    this.dir = path.join(root, "albums"); this.trash = trash; this.tmp = tmp; this.ytdlp = ytdlp; this.before = before;            // what goes in front of its own arguments: only the tests need that
+    this.get = get;
     this.all = new Map();
     this.jobs = new Map(); this.line = []; this.now = null;             // tracks being fetched, one at a time
   }
@@ -97,7 +98,7 @@ class Albums {
     if (!/^OLAK5uy_[\w-]{20,60}$/.test(playlist || "")) throw new Error("that is not an album");
     for (const a of this.all.values()) if (a.playlist === playlist) throw new Error("that one is already in your crate");
     let d;
-    try { d = JSON.parse(await run(this.ytdlp, ["--ignore-config", "--no-warnings", "-J", "--flat-playlist", "--", `https://music.youtube.com/playlist?list=${playlist}`])); }
+    try { d = JSON.parse(await run(this.ytdlp, [...this.before, "--ignore-config", "--no-warnings", "-J", "--flat-playlist", "--", `https://music.youtube.com/playlist?list=${playlist}`])); }
     catch (e) { throw new Error(explain(e)); }
     const tracks = (d.entries || []).filter((e) => /^[\w-]{11}$/.test(e?.id || "")).map((e) => ({ title: line(e.title) || "untitled", seconds: Math.round(e.duration) || 210, video: e.id }));
     if (!tracks.length) throw new Error("there is nothing to play on that album");
@@ -151,7 +152,7 @@ class Albums {
     fs.rmSync(j.file, { force: true });
     let err = "";
     j.stopped = false;
-    const c = (j.child = spawn(this.ytdlp, ["--ignore-config", "--no-warnings", "--no-playlist", "--no-part", "--no-mtime", "--fixup", "never", "--no-simulate", "--print", "before_dl:%(filesize)s %(ext)s",
+    const c = (j.child = spawn(this.ytdlp, [...this.before, "--ignore-config", "--no-warnings", "--no-playlist", "--no-part", "--no-mtime", "--fixup", "never", "--no-simulate", "--print", "before_dl:%(filesize)s %(ext)s",
       "-f", "bestaudio[ext=webm]/bestaudio", "-o", j.file, "--", `https://music.youtube.com/watch?v=${j.key}`], { stdio: ["ignore", "pipe", "pipe"] }));
     c.stdout.on("data", (b) => { const m = /^(\d+|NA) (\w+)/m.exec(String(b)); if (m) { j.ext = m[2]; if (+m[1]) { j.size = +m[1]; j.go(); } } });
     c.stderr.on("data", (b) => { err += b; });

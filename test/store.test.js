@@ -72,5 +72,5 @@ test("command line", () => {
   assert.deepEqual(parse([], "/x"), { cmd: "open", files: [] });
   assert.equal(parse(["--write"], "/x").cmd, "write");
   assert.deepEqual(parse(["--add", "hi there"], "/x"), { cmd: "add", files: [], text: "hi there" });
-  assert.deepEqual(parse(["a.PNG", "notes.txt"], "/x"), { cmd: "files", files: ["/x/a.PNG"] });
+  assert.deepEqual(parse(["a.PNG", "notes.txt"], "/x"), { cmd: "files", files: [path.resolve("/x", "a.PNG")] });
 });
