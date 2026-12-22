@@ -2,6 +2,10 @@
 
 A candlelit desk for your days: write down what went well, tick off habits, read a classic, put on a record. Everything you write stays on your computer.
 
+[![Watch the one-minute film: books fly off the shelf and circle the candle](docs/film.webp)](https://rayen12348.github.io/little-wins/)
+
+**[Watch the one-minute film, with sound](https://rayen12348.github.io/little-wins/)**
+
 ![The room: a shelf of books, a candle and a record player](docs/room.jpg)
 
 ## Download
@@ -26,7 +30,7 @@ AppImage:
     chmod +x Little-Wins-linux.AppImage
     ./Little-Wins-linux.AppImage
 
-If it asks for FUSE, install `fuse2` (Arch) or `libfuse2` (Debian, Ubuntu), or add `--appimage-extract-and-run`.
+If AppImageLauncher asks whether to integrate it, either answer works. If it asks for FUSE, install `fuse2` (Arch) or `libfuse2` (Debian, Ubuntu), or add `--appimage-extract-and-run`.
 
 Debian or Ubuntu:
 
