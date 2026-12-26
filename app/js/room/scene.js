@@ -6,6 +6,7 @@ import { makeCase, makeNotebook, LOW, HIGH, FRONT } from "./shelf.js";
 import { makeLibrary } from "./library.js";
 import { makeDeck } from "./deck.js";
 import { makeDrawers, DRAWERS } from "./drawers.js";
+import { makeNook, NOOK } from "./nook.js";
 
 const model = (n) => new Promise((ok, bad) => new GLTFLoader().load(`room/models/${n}/${n}.gltf`, ok, undefined, bad));
 // Where to stand: what to look at, from which way, and how much must fit in the window.
@@ -14,6 +15,7 @@ export const VIEWS = {
   shelf: { at: [0, 6.35, -2.6], from: [0, 0.2, 12], w: 9.4, h: 6.3, pan: 2.6 },
   deck: { at: [3.9, 0.95, 0.45], from: [-0.4, 6.4, 6.6], w: 6.4, h: 4.6 },
   crate: { at: [-4.55, 3.0, 0.1], from: [1.0, 2.7, 11], w: 7.4, h: 6.8 },
+  nook: NOOK,
   drawers: { at: [0, -0.35, 3.6], from: [0, 4.4, 12], w: 21.6, h: 5.4 },
   ...Object.fromEntries(DRAWERS.map((x, i) => ["drawer" + (i + 1), { at: [x - 0.75, -1.75, 6.15], from: [0, 9.6, 3.5], w: 8.9, h: 5.3 }])),
 };
@@ -44,7 +46,8 @@ export async function buildScene(canvasEl, { colors, titles }) {
   const wall = mesh(box(46, 26, 0.2, 0.01), wallMat, 0, 6, -4.6, { cast: false }); wall.renderOrder = 3; scene.add(wall);
   const deskMat = material("wood_table_worn", 7.5, { color: 0xb8b09a, rough: 0.72, bump: 0.8 });
   scene.add(mesh(box(23, 0.42, 9.2, 0.09, 4), deskMat, 0, -0.21, -0.3));
-  const drawers = makeDrawers({ scene, warm(o) { o.traverse((m) => { for (const k of [].concat(m.material || [])) for (const t of [k.map, k.normalMap, k.roughnessMap]) if (t?.image && !(t.image instanceof HTMLImageElement && !t.image.complete)) gl.initTexture(t); }); if (o !== scene) gl.compile(o, cam, scene); } });
+  const warm = (o) => { o.traverse((m) => { for (const k of [].concat(m.material || [])) for (const t of [k.map, k.normalMap, k.roughnessMap]) if (t?.image && !(t.image instanceof HTMLImageElement && !t.image.complete)) gl.initTexture(t); }); if (o !== scene) gl.compile(o, cam, scene); };
+  const drawers = makeDrawers({ scene, warm }), nook = makeNook({ scene, warm });
   { const c = makeCase(); c.traverse((o) => { o.renderOrder = 2; }); scene.add(c); }      // what is behind is drawn last, so what is hidden costs nothing
 
   // ---- the notebooks, and the volumes round them
@@ -122,5 +125,5 @@ export async function buildScene(canvasEl, { colors, titles }) {
     cam.position.x += rig.px * far * 0.035; cam.position.y = Math.max(0.6, cam.position.y - rig.py * far * 0.022);
     cam.lookAt(rig.at);
   }
-  return { gl, scene, cam, rig, frameUp, candle, deck, books: shelfBooks, library, drawers, card, fill, shine, note, noteTex, art, moon, sky, stick: group, clock: clock.scene, THREE, ease };
+  return { gl, scene, cam, rig, frameUp, candle, deck, books: shelfBooks, library, drawers, nook, card, fill, shine, note, noteTex, art, moon, sky, stick: group, clock: clock.scene, THREE, ease };
 }

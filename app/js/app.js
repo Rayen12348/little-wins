@@ -339,11 +339,13 @@ addEventListener("dragover", (e) => { e.preventDefault(); point(e.clientX, e.cli
 addEventListener("drop", (e) => {
   e.preventDefault();
   if (ui.modal || (book.state === "shut" && !room && !onBook(e.clientX, e.clientY))) return;
+  if (room?.mode === "nook") { room.hide(e.dataTransfer); return; }      // never by mistake among the wins
   const n = room?.mode !== "book" && room?.drawerAt(e); if (n) { room.putIn(n, e.dataTransfer, room.where(e)).catch((x) => say(x.message)); return; }
   addWin(e.dataTransfer);
 });
 addEventListener("paste", (e) => {
   if (e.target.closest?.("input, textarea, [contenteditable]") || ui.modal) return;
+  if (room?.mode === "nook") { room.hide(e.clipboardData); return; }
   if (room?.drawer) { room.putIn(room.drawer, e.clipboardData).catch((x) => say(x.message)); return; }
   addWin(e.clipboardData);
 });
@@ -537,7 +539,7 @@ initQuick({
     { text: "cover, pages, desk and other settings", run: () => inBook(openLook) },
     { text: "add a book to the shelf", run: () => openFinder("books") },
     ...(room ? [{ text: "play a record", key: "A", run: () => aside("crate") }, { text: "add an album", run: openAlbums }, { text: "go to the record player", key: "M", run: () => aside("deck") },
-      { text: "look along the shelf", key: "S", run: () => aside("shelf") }, ...room.drawers.all.map((d) => ({ text: `open the drawer: ${d.name}`, key: d.n === 1 ? "D" : "", run: () => aside("drawer:" + d.n) })), { text: room.candle.lit ? "blow out the candle" : "light the candle", run: () => room.light() }] : []),
+      { text: "look along the shelf", key: "S", run: () => aside("shelf") }, ...room.drawers.all.map((d) => ({ text: `open the drawer: ${d.name}`, key: d.n === 1 ? "D" : "", run: () => aside("drawer:" + d.n) })), { text: room.candle.lit ? "blow out the candle" : "light the candle", run: () => room.light() }, ...(room.nooked ? [] : [{ text: "make a hiding place behind a book", run: async () => { await aside("shelf"); room?.makeNook(); } }])] : []),
     book.state === "open" ? { text: "close the book", key: "esc", run: closeDiary } : { text: "open the book", run: openDiary },
   ],
   async tick(h) { const was = $("toast").firstChild; if (await act("tick", h.id, dayNow(), true) && $("toast").firstChild === was)     // a round number of days is said instead
@@ -564,7 +566,7 @@ initReader({ desktop, say, up: () => room?.dim(true), async down() { taking = tr
 async function shelved() { await readLibrary(); if (room) { room.go("room"); await room.shelve(); } }
 readLibrary();
 async function aside(v) { if (book.state === "open") await closeDiary(); room?.go(v); }
-initThing({ desktop, say, toast, changed: async () => { await room?.stow(); }, drawers: () => room?.drawers.all || [], spot: (n) => room?.drawers.spot(n) });
+initThing({ desktop, say, toast, changed: async () => { await room?.stow(); }, hidden: async () => { await room?.look(); }, drawers: () => room?.drawers.all || [], spot: (n) => room?.drawers.spot(n) });
 initAlbums({ desktop, books: () => library, shelved, list: () => room?.records.list || [], async added(a) { if (room) { await room.load(); room.records.show(a.id); await aside("crate"); } } });
 $("rMenu").onclick = openQuick;
 // Under the shut book: what the day still holds. An anniversary offer goes before it.
@@ -613,6 +615,8 @@ window.__lwa = { app, book, pages, writeWin, ui, turn: turnDebug, pose(v) { book
 await loadWins();
 await initSections({ desktop, say, turning, quick: openQuick, planned: greet, visit: (k) => visit(k)(), home: closeDiary, panTo, goTo, writeWin, closeLook, wins: () => app.wins, keepText: (text) => keep({ kind: "note", text: text.slice(0, 2000) }) });
 { const notes = window.__flush; window.__flush = () => Promise.all([notes?.(), flushReader(), flushThing()]); }
+window.__shut = async () => { await flushThing(); room?.shutNook(); if (room?.mode === "nook") room.go("room"); };       // out of sight: what is hidden is shut away
+document.addEventListener("visibilitychange", () => { if (document.hidden) window.__shut(); });
 if (wantRoom() && !greeting()) await enterRoom();
 begun();
 window.__lwa.ready = true; Object.defineProperty(window.__lwa, "room", { get: () => room }); window.__lwa.reader = readerDebug; window.__lwa.readBook = readBook;

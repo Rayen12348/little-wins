@@ -10,7 +10,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const btn = (text, fn, title, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; if (title) b.title = title; return b; };
 
 export async function createRoom({ desktop, say, colors, titles, openBook, openNote, openPicture, addAlbums, readBook, addBook, openThing, busy }) {
-  const view = $("room"), s = await buildScene(view, { colors, titles }), { gl, cam, rig, candle, deck, books, library, drawers } = s;
+  const view = $("room"), s = await buildScene(view, { colors, titles }), { gl, cam, rig, candle, deck, books, library, drawers, nook } = s;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let mode = "room", held = null, lastMove = 0, running = true, quality = Math.max(0.6, Math.min(0.92, prefs.get("sharp", 0.88))), slow = 16.7, dirty = true;
   const records = makeRecords({ scene: s.scene, deck, desktop, say, changed: () => { dirty = true; } });
@@ -54,12 +54,12 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   if (s.art) thing(s.art.parent.isGroup ? s.art.parent : s.art, "frame", () => "one of your wins");
 
   for (const d of drawers.all) thing(d.front, "drawer:" + d.n, () => (mode === "drawer" && drawers.open === d ? "push it shut" : `${d.name}${d.count ? ` (${d.count})` : ": empty"}`));
-  const called = (n) => (n.startsWith("item:") ? drawers.find(n.slice(5))?.t.title || "" : n === "inside" ? "" : (n.startsWith("shelf:") ? things.shelf : things[n]).label(n));
+  const called = (n) => (n.startsWith("kept:") ? nook.find(n.slice(5))?.title || "" : n === "nook" ? "" : n.startsWith("item:") ? drawers.find(n.slice(5))?.t.title || "" : n === "inside" ? "" : (n.startsWith("shelf:") ? things.shelf : things[n]).label(n));
   const aim = (e) => { ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, cam); };
   function under(e) {
     aim(e);
     let best = null;
-    for (const h of ray.intersectObjects(drawers.open ? [...hits, drawers.open.body] : hits, true)) {
+    for (const h of ray.intersectObjects(drawers.open ? [...hits, drawers.open.body] : mode === "nook" ? [...hits, nook.body] : hits, true)) {
       let o = h.object, n = o.userData.thing; while (!n && o.parent) { o = o.parent; n = o.userData.thing; }
       if (!n) continue;
       if (n === "shelf") n = "shelf:" + h.instanceId;
@@ -77,7 +77,7 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   let over = null;
   function hover(e) {
     const u = e && !busy() && mode !== "book" ? under(e) : null, name = u?.name || null;
-    if (name !== over) { over = name; library.hover(name?.startsWith("shelf:") ? library.at(+name.slice(6))?.id : null); drawers.hover(name); document.body.style.cursor = name && called(name) ? (name === "arm" || name.startsWith("item:") ? "grab" : "pointer") : ""; }
+    if (name !== over) { over = name; library.hover(name?.startsWith("shelf:") ? library.at(+name.slice(6))?.id : null); drawers.hover(name); nook.hover(name); document.body.style.cursor = name && called(name) ? (name === "arm" || name.startsWith("item:") ? "grab" : "pointer") : ""; }
     const text = name ? called(name) : "";
     label.hidden = !text; if (!text) return;
     if (label.textContent !== text) label.textContent = text;
@@ -86,10 +86,10 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   const TIPS = { room: "every book opens \u00b7 scroll up to the shelf, down to the drawers \u00b7 choose a record \u00b7 click the candle", shelf: "move the mouse to look along the shelf \u00b7 click a book to read it", crate: "scroll or \u2190 \u2192 to leaf through \u00b7 enter plays it", deck: "drag the arm onto the record, or pick a track", drawers: "click a drawer to pull it out", drawer: "drop files or pictures in, or paste them \u00b7 drag things about \u00b7 click one to look at it" };
   function slips() {
     const shown = mode !== "book";
-    ui.hidden = !shown; back.hidden = mode === "room"; panel.hidden = !(mode === "deck" || mode === "crate" || mode === "drawer");
-    help.textContent = shown && (prefs.get("seen." + mode, 0) < 4) ? TIPS[mode] : "";
+    ui.hidden = !shown; back.hidden = mode === "room"; panel.hidden = !["deck", "crate", "drawer", "nook"].includes(mode);
+    help.textContent = shown && picking ? "take hold of the book that is to guard it, and draw it down towards you \u00b7 esc: never mind" : shown && mode !== "nook" && (prefs.get("seen." + mode, 0) < 4) ? TIPS[mode] : "";
     panel.className = mode;
-    if (mode === "deck") deckSlip(); else if (mode === "crate") crateSlip(); else if (mode === "drawer") drawerSlip();
+    if (mode === "deck") deckSlip(); else if (mode === "crate") crateSlip(); else if (mode === "drawer") drawerSlip(); else if (mode === "nook") nookSlip();
   }
   function deckSlip() {
     const a = records.album;
@@ -147,6 +147,63 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
     const d = drawers.open; if (!d) return;
     try { const c = await desktop.fromClipboard(); if (c.image) await desktop.putIn(d.n, new File([c.image], "picture.png"), drawers.spot(d.n)); else if (c.text?.trim()) await desktop.writeSlip(d.n, c.text, drawers.spot(d.n)); else return say("there is nothing to paste"); await stow(); } catch (e) { say(e.message); }
   }
+
+  // ---------------------------------------------------------------- the place behind a book
+  // Take hold of a book and draw it towards you. All of them give a little; one of them opens something.
+  let tug = null, picking = false, stage = "", chosen = null, hidden = [], working = 0; const OWN = "own:";
+  const bookAt = (n) => (n?.startsWith("shelf:") ? library.at(+n.slice(6))?.id : n?.startsWith("book:") ? OWN + n.slice(5) : null), standing = () => [...library.shown, ...Object.keys(books).map((k) => OWN + k)];
+  function draw(id, k) { tug = id ? { id, k } : null; library.pull(id && !id.startsWith(OWN) ? id : null, k); }
+  async function drawn(id) {
+    try {
+      if (picking) { picking = false; chosen = id; stage ||= "new"; return reveal(id); }
+      if (stage || !(await desktop.nook("guards", id, standing())) || stage || !["room", "shelf"].includes(mode)) return; stage = "shut"; reveal(id);
+    } catch (e) { say(e.message); }
+  }
+  function reveal(id) { records.sound.thud(0.7); go("nook"); nook.set(true); draw(id, 1); }
+  // Shut again: the key is forgotten, and what was shown is taken out of the room.
+  function shutNook() { if (!stage && !picking) return; stage = notice = ""; picking = false; hidden = []; chosen = null; draw(null); nook.set(false); panel.replaceChildren(); desktop.nook("lock").catch(() => {}); }
+  const asked = (hint, fn) => { const f = el("input", "nWord"); f.type = "password"; f.placeholder = hint; f.autocomplete = "off"; f.spellcheck = false; f.setAttribute("aria-label", hint); f.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); fn(); } if (e.key === "Escape") { e.preventDefault(); go("room"); } }; return f; };
+  function nookSlip() {
+    if (stage === "open") {
+      const list = el("div", "pTracks dList"), tools = el("div", "pTools"), sort = { note: "note", picture: "picture", music: "sound", video: "film" };
+      if (!hidden.length) list.append(el("div", "pBy", "nothing in it yet"));
+      for (const t of [...hidden].reverse()) { const b = btn("", () => openThing(t), "", "pTrack"); b.append(el("span", "", t.title), el("i", "", sort[t.kind] || t.ext)); b.onmouseenter = () => nook.hover("kept:" + t.id); b.onmouseleave = () => nook.hover(null); list.append(b); }
+      tools.append(btn("write a note", writeHidden, "N"), btn("hide a file\u2026", chooseHidden), btn("paste", pasteHidden, "ctrl + V"), btn("another book or words", () => { stage = "again"; picking = true; hold2(); }));
+      panel.replaceChildren(el("div", "pTitle", working ? "putting it away\u2026" : "nobody knows"), list, el("div", "pBy nSay" + (notice ? " bad" : ""), notice || "drop files here. a file you hide is sealed in here and removed from where it was, not copied"), tools); return;
+    }
+    if (panel.dataset.stage === stage && panel.querySelector(".nWord")) return; panel.dataset.stage = stage;
+    const line = el("div", "pBy nSay"), fail = (t) => { line.textContent = t; line.classList.add("bad"); nook.no(); };
+    if (stage === "shut") {
+      const f = asked("the words", async () => { if (f.disabled || !f.value) return; f.disabled = true; let ok = false; try { ok = await desktop.nook("open", f.value); } catch (e) { fail(e.message); f.disabled = false; return; } if (mode !== "nook" || stage !== "shut") return desktop.nook("lock"); f.value = ""; if (!ok) { f.disabled = false; f.focus(); return fail("no."); } unlocked(); });
+      panel.replaceChildren(el("div", "pTitle", "say the words"), f, line); f.focus(); return;
+    }
+    const a = asked("the words that open it", () => b.focus()), b = asked("once more", done), go2 = btn(stage === "new" ? "make it" : "from now on", done, "", "big");
+    async function done() {
+      if (a.disabled) return; if (a.value !== b.value) return fail("those two are not the same"); a.disabled = b.disabled = go2.disabled = true;
+      try { await desktop.nook("make", chosen, a.value); } catch (e) { a.disabled = b.disabled = go2.disabled = false; return fail(e.message); } a.value = b.value = ""; me.nooked = true; if (mode !== "nook") return desktop.nook("lock"); unlocked();
+    }
+    line.textContent = "only these words open it, and they are kept nowhere. if you forget them, what is in here is lost for good";
+    panel.replaceChildren(el("div", "pTitle", stage === "new" ? "a place nobody knows" : "another book, other words"), a, b, line, go2); a.focus();
+  }
+  function hold2() { draw(null); nook.set(false); nook.empty(); mode = "shelf"; rig.view = "shelf"; slips(); }      // to choose another book it stays unlocked, but out of sight
+  async function unlocked() { stage = "open"; delete panel.dataset.stage; records.sound.thud(0.4); await look(); }
+  async function look() { if (stage !== "open") return; const l = (await desktop.nook("list")).map((t) => ({ ...t, nook: true, src: "nook/" + t.id })); if (stage !== "open") return; hidden = l; dirty = true; await nook.lay(l); }
+  const writeHidden = () => { if (stage === "open") openThing({ kind: "note", id: null, title: "", nook: true }); };
+  let notice = ""; const tell = (t) => { notice = t; dirty = true; };      // said on the slip itself, and it stays there: a word under the book is not seen from here
+  async function putAway(jobs) {                        // one after the other; what cannot go in stays exactly where it is
+    let got = 0; const left = [], bad = []; working++; tell("");
+    for (const j of jobs) try { const r = await j(); got++; if (r?.left) left.push(r.name); if (r?.twin) bad.push("that file had a second name on this disk (a hard link), and it is still there under that one"); } catch (e) { bad.push(e.message); }
+    working--; dirty = true; if (got) await look().catch(() => {});
+    if (left.length) tell(`it is hidden, but the original could not be removed: ${left.join(", ")}`); else if (bad.length) tell(bad[0]);
+  }
+  async function hide(data) {
+    if (stage !== "open") return; const files = [...(data?.files || [])], text = files.length ? "" : data?.getData("text/plain") || "";
+    if (files.length) await putAway(files.map((f) => () => desktop.stash(f))); else if (text.trim()) await putAway([() => desktop.nook("write", text)]);
+  }
+  async function chooseHidden() { try { const l = await desktop.nook("choose"); if (l.length) await putAway(l.map((f) => () => desktop.nook("put", f))); } catch (e) { tell(e.message); } }
+  async function pasteHidden() { try { const c = await desktop.fromClipboard(); if (c.image) await putAway([() => desktop.nook("putBytes", "picture.png", c.image)]); else if (c.text?.trim()) await putAway([() => desktop.nook("write", c.text)]); else tell("there is nothing to paste"); } catch (e) { tell(e.message); } }
+  setInterval(() => { if (stage && !busy() && !working && performance.now() - Math.max(lastMove, typed) > 300000) go("room"); }, 15000); let typed = 0; addEventListener("keydown", () => { typed = performance.now(); }, true);      // left alone, it shuts by itself
+
   async function play(a) {
     go("deck");
     await records.putOn(a);
@@ -156,9 +213,9 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   // ---------------------------------------------------------------- going places
   function go(v) {
     if (mode === "book" || busy()) return;
-    const n = v.startsWith("drawer:") ? +v.slice(7) : 0; if (n) v = "drawer";
+    const n = v.startsWith("drawer:") ? +v.slice(7) : 0; if (n) v = "drawer"; if (v !== "nook" && !(picking && v === "shelf")) shutNook();
     mode = v; rig.view = n ? "drawer" + n : v; if ((drawers.open?.n || 0) !== n) { drawers.set(n); } records.look(v === "crate"); lastMove = performance.now(); dirty = true;
-    prefs.set("seen." + v, prefs.get("seen." + v, 0) + 1); label.hidden = true; slips();
+    if (v !== "nook") prefs.set("seen." + v, prefs.get("seen." + v, 0) + 1); label.hidden = true; slips();
   }
   // A book comes off the shelf: out by its spine, round to show its cover, up to the eye. The page takes over from there.
   const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), mid = new THREE.Vector3(), e0 = new THREE.Euler();
@@ -201,6 +258,8 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
       aimed = e; return;
     }
     if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) > 5) grip.moved = true;
+    const tome = grip.moved && !stage.replace("again", "") && (mode === "room" || mode === "shelf") && (grip.tome ??= bookAt(grip.name));
+    if (tome) { const k = Math.max(0, Math.min(1, (e.clientY - grip.y) / 130)); label.hidden = true; draw(tome, k); if (k === 1 && !grip.drawn) { grip.drawn = true; drawn(tome); } return; }
     if (grip.item && grip.moved && drawers.open) { if (!grip.item.held) { drawers.pick(grip.item); document.body.style.cursor = "grabbing"; label.hidden = true; } aim(e); const p = inDrawer(); if (p && grip.off) drawers.drag(grip.item, p, grip.off); }
     else if (grip.name === "arm" && deck.held) { const p = onDeck(e); if (p) deck.wantSwing = Math.max(swingAt(0.56), Math.min(REST + 0.05, deck.swingTo(p) + grip.off)); }
     else if (grip.name === "volume") setVolume(grip.vol + (grip.y - e.clientY + e.clientX - grip.x) / 220);
@@ -208,7 +267,7 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   });
   view.addEventListener("pointerleave", () => { aimed = null; hover(null); rig.tx = rig.ty = 0; label.hidden = true; });
   function letGo(e) {
-    const g = grip; grip = null; if (!g) return;
+    const g = grip; grip = null; if (!g) return; if (g.tome && mode !== "nook") draw(null);
     if (g.name === "arm" && deck.held) { deck.held = false; document.body.style.cursor = ""; if (!g.moved) { if (mode !== "deck") go("deck"); records.drop(); } else records.drop(); return; }
     if (g.item?.held) { document.body.style.cursor = "grab"; const o = g.item, l = drawers.drop(o); Object.assign(o.t, l); const d = drawers.open; if (d) d.things = d.items.map((i) => i.t); desktop.placeThing(o.t.id, l).catch((e) => say(e.message)); return; }
     if (!g.moved && e.type === "pointerup") click(g);
@@ -216,7 +275,10 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   view.addEventListener("pointerup", letGo); view.addEventListener("pointercancel", letGo);
   function click({ name, u }) {
     if (!name) { if (mode !== "room") go("room"); return; }
-    if (name === "inside") return;
+    if (name === "inside" || name === "nook") return;
+    if (name.startsWith("kept:")) { const t = hidden.find((x) => x.id === name.slice(5)); return t && openThing(t); }
+    if (tug && bookAt(name) === tug.id) return go("room");      // pushed back in
+    if (picking) return;
     if (name.startsWith("item:")) { const o = drawers.find(name.slice(5)); return o && openThing(o.t); }
     if (name.startsWith("drawer:")) { const n = +name.slice(7); return go(mode === "drawer" && drawers.open?.n === n ? "room" : "drawer:" + n); }
     if (name.startsWith("shelf:")) { const b = library.at(+name.slice(6)); return b && readBook(b.id); }
@@ -273,10 +335,10 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
   function advance(dt) {
     time += dt;
     candle.update(time, dt, calm); deck.update(time, dt); records.update(time, dt); tellTime();
-    for (const b of Object.values(books)) if (b !== held && !moving) { const o = over === "book:" + b.key && mode !== "book" ? 0.34 : 0; b.root.position.z = damp(b.root.position.z, b.home.z + o, 9, dt); }     // the one you point at leans out a little
-    if (moving) moving(dt); else if (mode === "book" && held?.root.visible) carry(held, 1); library.update(dt); drawers.update(dt); { const near = mode === "drawers" || mode === "drawer"; drawers.glow(near ? 0.02 : 0.02 + 0.22 * candle.level, near ? 0 : 0.02 + 0.3 * candle.level); } library.glow.value = candle.level; if (aimed) { const e = aimed; aimed = null; hover(e); }
-    const near = mode === "book" ? 9 : mode === "deck" ? 4.2 : mode === "crate" ? 5 : mode === "drawer" ? 34 : mode === "drawers" ? 42 : 3;
-    s.fill.position.copy(cam.position).lerp(rig.at, mode === "book" ? 0.15 : 0.35); s.fill.position.y += 1.6; s.fill.position.x -= 1.5; if (mode === "drawer") s.fill.position.set(rig.at.x + 0.2, 2.7, 7.4); else if (mode === "drawers") s.fill.position.set(-1, 1.4, 11);
+    for (const b of Object.values(books)) if (b !== held && !moving) { const o = over === "book:" + b.key && mode !== "book" ? 0.34 : 0; const k = tug?.id === OWN + b.key ? tug.k : 0; b.pull = damp(b.pull || 0, k, 13, dt); b.root.rotation.x = b.pull * 0.3; b.root.position.z = damp(b.root.position.z, b.home.z + Math.max(o, k * 0.85), 9, dt); }     // the one you point at leans out a little
+    if (moving) moving(dt); else if (mode === "book" && held?.root.visible) carry(held, 1); library.update(dt); drawers.update(dt); nook.update(dt); { const near = mode === "drawers" || mode === "drawer"; drawers.glow(near ? 0.02 : 0.02 + 0.22 * candle.level, near ? 0 : 0.02 + 0.3 * candle.level); } library.glow.value = candle.level; if (aimed) { const e = aimed; aimed = null; hover(e); }
+    const near = mode === "book" ? 9 : mode === "deck" ? 4.2 : mode === "crate" ? 5 : mode === "nook" ? 15 : mode === "drawer" ? 34 : mode === "drawers" ? 42 : 3;
+    s.fill.position.copy(cam.position).lerp(rig.at, mode === "book" ? 0.15 : 0.35); s.fill.position.y += 1.6; s.fill.position.x -= 1.5; if (mode === "nook") s.fill.position.set(rig.at.x + 0.4, 6.2, 1.6); else if (mode === "drawer") s.fill.position.set(rig.at.x + 0.2, 2.7, 7.4); else if (mode === "drawers") s.fill.position.set(-1, 1.4, 11);
     s.fill.intensity = damp(s.fill.intensity, near * (0.12 + 0.88 * candle.level), mode === "book" ? 8 : 4, dt);
     s.shine(0.05 + 0.55 * candle.level); s.sky.intensity = 0.14 + 0.42 * candle.level; s.moon.intensity = 0.16 + 0.5 * (1 - Math.min(1, candle.level * 1.4));
     // The pages are lit by the same flame. Only a veil over them flickers: restyling the pages at every flicker would make them stutter.
@@ -307,11 +369,12 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
 
   const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => (document.hidden ? setTimeout(r, 16) : requestAnimationFrame(r))); };
   async function hold(b, spot, ms) {
-    held = b; b.spot = spot; mode = "book"; if (drawers.open) drawers.set(0); over = null; library.hover(null); document.body.style.cursor = ""; slips(); label.hidden = true;
+    shutNook(); held = b; b.spot = spot; mode = "book"; if (drawers.open) drawers.set(0); over = null; library.hover(null); document.body.style.cursor = ""; slips(); label.hidden = true;
     candle.draught(0.7); rig.view = "room"; await slide(b, 0, 1, calm ? 60 : ms);
   }
   const me = {
-    get mode() { return mode; }, get candle() { return candle; }, records, deck, go, play, light, load, shelve, library, drawers, stow, putIn, paste,
+    get mode() { return mode; }, get candle() { return candle; }, records, deck, go, play, light, load, shelve, library, drawers, stow, putIn, paste, hide, look, shutNook, nooked: await desktop.nook("exists").catch(() => true),
+    makeNook() { go("shelf"); picking = true; slips(); },
     get drawer() { return mode === "drawer" ? drawers.open?.n || 0 : 0; },
     // what is dropped on a drawer goes into it, open or not
     drawerAt(e) { if (mode === "drawer") return drawers.open?.n || 0; const n = under(e)?.name; return n?.startsWith("drawer:") ? +n.slice(7) : 0; }, where(e) { aim(e); return mode === "drawer" ? inDrawer() : null; }, scene: s, setVolume,
@@ -333,7 +396,7 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
     async take(k, spot) {
       const b = books[k]; b.root.position.copy(b.home); await hold(b, spot, 950); await b.ready; me.dim(true); await new Promise((r) => setTimeout(r, 100));
     },
-    async takeShelf(data, spot) { mode = "book"; const b = await library.lift(data); await hold(b, spot, 1000); return b.face; },
+    async takeShelf(data, spot) { shutNook(); mode = "book"; const b = await library.lift(data); await hold(b, spot, 1000); return b.face; },
     dim(on) { document.body.classList.toggle("reading", on); const b = held; if (on) setTimeout(() => { if (held === b && b && document.body.classList.contains("reading")) b.root.visible = false; }, 90); },
     // The page is about to let go of it: there it is again, in the same place, before the page is taken away.
     async raise(spot) { const b = held; if (!b) return; if (spot) b.spot = spot; b.root.visible = true; carry(b, 1); await frames(3); document.body.classList.remove("reading"); await frames(2); },
@@ -343,16 +406,17 @@ export async function createRoom({ desktop, say, colors, titles, openBook, openN
       held = null; mode = "room"; candle.draught(-0.4); slips();
     },
     already(k) { held = books[k]; held.root.visible = false; mode = "book"; document.body.classList.add("reading"); slips(); },
-    sleep() { running = false; if (held?.free) { held.free(); held = null; } veil.style.opacity = 0; records.stop(); ui.hidden = true; },
+    sleep() { shutNook(); running = false; if (held?.free) { held.free(); held = null; } veil.style.opacity = 0; records.stop(); ui.hidden = true; },
     wake() { if (held) { held.shine(0); held.root.scale.z = 1; held.root.visible = true; held.root.position.copy(held.home); held.root.quaternion.identity(); held = null; } mode = "room"; rig.view = "room"; running = true; last = performance.now(); requestAnimationFrame(frame); slips(); },
     keys(e, key) {                                      // true: it was meant for the room
       if (mode === "book") return false;
-      if (e.key === "Escape") { if (mode === "room") return false; go("room"); return true; }
+      if (e.key === "Escape") { if (mode === "room" && !picking) return false; go("room"); return true; }
       if (key === " ") { if (!records.album) return false; records.cue(records.state === "off"); return true; }
       if (key === "m") { go(mode === "deck" ? "room" : "deck"); return true; }
       if (key === "d") { go(mode === "drawers" || mode === "drawer" ? "room" : "drawers"); return true; }
       if (mode === "drawer" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { const n = drawers.open.n + (e.key === "ArrowLeft" ? -1 : 1); if (n > 0 && n < 4) go("drawer:" + n); return true; }
       if (mode === "drawer" && key === "n") { openThing({ kind: "note", id: null, title: "", text: "", drawer: drawers.open.n }); return true; }
+      if (mode === "nook" && key === "n") { writeHidden(); return true; }
       if (key === "s") { go(mode === "shelf" ? "room" : "shelf"); return true; }
       if (key === "a") { go("crate"); return true; }
       if (key === "b" && records.album) { records.flip(); return true; }

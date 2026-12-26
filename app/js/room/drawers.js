@@ -48,8 +48,8 @@ const LOOKS = {
 };
 export const urlOf = (id) => "drawer/" + id.split("/").map(encodeURIComponent).join("/");
 
-function makeThing(t, ready) {
-  const L = LOOKS[t.kind], r = dice(seedOf(t.id)), root = new THREE.Group(), me = { t, root, w: L.w, h: L.h, thick: L.t, r: 0, x: 0, z: 0, y: 0, lift: 0, over: 0, held: false, bin: [] };
+export function makeThing(t, ready) {
+  const L = LOOKS[t.look || t.kind], r = dice(seedOf(t.id)), root = new THREE.Group(), me = { t, root, w: L.w, h: L.h, thick: L.t, r: 0, x: 0, z: 0, y: 0, lift: 0, over: 0, held: false, bin: [] };
   const map = canvas(...L.px, L.draw && ((g, w, h) => L.draw(g, w, h, t, r))), top = new THREE.MeshStandardMaterial({ map, roughness: 0.9, ...(L.cut ? { alphaTest: 0.5, side: THREE.DoubleSide } : {}) }); map.anisotropy = 8; me.bin.push(map, top);
   const thin = L.t < 0.05;
   if (!thin) { const side = new THREE.MeshStandardMaterial({ color: L.side, roughness: 0.8 }), g = box(L.w, L.h, L.t, 0.03, 2).rotateX(-Math.PI / 2); root.add(mesh(g, side, 0, L.t / 2, 0)); me.bin.push(g, side); }
@@ -64,7 +64,7 @@ function makeThing(t, ready) {
       const k = im.width / im.height, a = Math.max(0.55, Math.min(1.9, k)), long = 1.85, w = a >= 1 ? long : long * a, h = a >= 1 ? long / a : long, W = Math.round((w / long) * 640), H = Math.round((h / long) * 640), b = 24;
       map.image.width = W; map.image.height = H; map.dispose(); const g = map.image.getContext("2d"); sheet(g, W, H, r, "#f0e4c6"); const s = Math.max((W - b * 2) / im.width, (H - b * 2) / im.height), sw = (W - b * 2) / s, sh = (H - b * 2) / s; g.imageSmoothingQuality = "high"; g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, b, b, W - b * 2, H - b * 2); g.strokeStyle = "rgba(40,20,6,.35)"; g.lineWidth = 2; g.strokeRect(b, b, W - b * 2, H - b * 2); map.needsUpdate = true;
       me.w = w; me.h = h; face.geometry.dispose(); face.geometry = lay(w, h); me.bin.push(face.geometry); ok();
-    }; im.onerror = () => { map.redraw((g, w, h) => { sheet(g, w, h, r); g.fillStyle = "#5a3416"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t.title, w / 2, h / 2, w - 60, 50, SERIF); }); ok(); }; im.src = `${urlOf(t.id)}?${Math.round(t.time)}`; }));
+    }; im.onerror = () => { map.redraw((g, w, h) => { sheet(g, w, h, r); g.fillStyle = "#5a3416"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t.title, w / 2, h / 2, w - 60, 50, SERIF); }); ok(); }; im.src = t.src || `${urlOf(t.id)}?${Math.round(t.time)}`; }));
   }
   root.traverse((o) => { o.userData.thing = "item:" + t.id; }); me.free = () => { root.removeFromParent(); for (const b of me.bin) b.dispose(); };
   return me;

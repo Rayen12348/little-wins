@@ -11,6 +11,7 @@ const { Planner } = require("./planner.js");
 const { Albums } = require("./albums.js");
 const { Books } = require("./books.js");
 const { Drawers } = require("./drawers.js");
+const { Nook } = require("./nook.js");
 const { parse, HELP } = require("./args.js");
 
 const PAGE = path.join(__dirname, "app");
@@ -28,7 +29,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "wins", privileges: { standard: 
 
 let win = null, tray = null, quitting = false, pageReady = false;
 const waiting = [];                                          // commands that arrived before the page was up
-let store, planner, albums, books, drawers = null;
+let store, planner, albums, books, drawers = null, nook = null;
 
 // ---------------------------------------------------------------- settings
 const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
@@ -49,8 +50,9 @@ function createWindow() {
   win.loadURL("wins://app/index.html");
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.webContents.on("did-start-loading", () => { pageReady = false; });
-  win.webContents.on("render-process-gone", () => { if (!quitting) win.reload(); });
+  win.webContents.on("did-start-loading", () => { pageReady = false; nook?.lock(); });
+  win.webContents.on("render-process-gone", () => { nook?.lock(); if (!quitting) win.reload(); });
+  win.on("hide", () => { if (nook?.in) Promise.race([win.webContents.executeJavaScript("window.__shut?.()"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).finally(() => nook.lock()); });      // out of sight, shut: what is being written is kept first
   win.on("close", (e) => { if (!quitting && settings.tray && tray) { e.preventDefault(); win.hide(); } });
   win.on("closed", () => { win = null; pageReady = false; });
 }
@@ -243,6 +245,18 @@ function serveAll() {
   serve("openThing", async (id) => { const t = await drawers.one(id); if (t.url) return shell.openExternal(t.url); const e = await shell.openPath(drawers.path(id)); if (e) throw new Error(e); });
   serve("showThing", (id) => { shell.showItemInFolder(drawers.path(id)); });
   serve("openDrawer", async (n) => { const d = drawers.dir(n); fs.mkdirSync(d, { recursive: true }); const e = await shell.openPath(d); if (e) throw new Error(e); });
+  const HIDDEN = ["exists", "guards", "make", "open", "lock", "list", "put", "putBytes", "write", "read", "rewrite", "rename", "remove"];
+  serve("nook", async (op, ...a) => {
+    if (op === "choose") {
+      const r = await dialog.showOpenDialog(win, { title: "What do you want to hide?", buttonLabel: "Hide it", properties: ["openFile", "multiSelections", "dontAddToRecent"] });
+      return r.canceled ? [] : r.filePaths;
+    }
+    if (op === "takeOut") {
+      const r = await dialog.showOpenDialog(win, { title: "Where should it go?", buttonLabel: "Put it here", properties: ["openDirectory", "createDirectory", "dontAddToRecent"] });
+      return r.canceled ? null : nook.takeOut(a[0], r.filePaths[0]);
+    }
+    if (!HIDDEN.includes(op)) throw new Error("not allowed"); return nook[op](...a);
+  });
   serve("backupRest", () => planner.backup());
   serve("restoreRest", (b) => planner.merge(b));
   serve("getSettings", () => ({ remind: settings.remind, tray: settings.tray }));
@@ -271,6 +285,13 @@ function part(file, type, range) {
   if (!size) return new Response("", { headers });
   if (from > to) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
   return new Response(Readable.toWeb(fs.createReadStream(file, { start: from, end: to })), { status: m ? 206 : 200, headers: { ...headers, "content-length": String(to - from + 1), ...(m ? { "content-range": `bytes ${from}-${to}/${size}` } : {}) } });
+}
+
+// Something hidden, from memory: it is never written down to be shown.
+function piece({ data, type }, range) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(range || ""), from = m ? +m[1] : 0, to = Math.min(data.length - 1, m && m[2] ? +m[2] : data.length - 1), headers = { "content-type": type, "accept-ranges": "bytes", "x-content-type-options": "nosniff", "cache-control": "no-store" };
+  if (from > to) return new Response(null, { status: m ? 416 : 200, headers });
+  return new Response(new Uint8Array(data.subarray(from, to + 1)), { status: m ? 206 : 200, headers: { ...headers, "content-length": String(to - from + 1), ...(m ? { "content-range": `bytes ${from}-${to}/${data.length}` } : {}) } });
 }
 
 // ---------------------------------------------------------------- start
@@ -304,7 +325,7 @@ app.whenReady().then(async () => {
   loadSettings();
   const root = process.env.LITTLE_WINS_DIR || path.join(app.getPath("documents"), "Little Wins"), trash = (f) => shell.trashItem(f);
   store = new Store(root, trash); planner = new Planner(root, trash);
-  books = new Books(root, trash); drawers = new Drawers(root, trash);
+  books = new Books(root, trash); drawers = new Drawers(root, trash); nook = new Nook(root);
   albums = new Albums(root, trash, path.join(app.getPath("temp"), `little-wins-${process.pid}`));
   app.on("will-quit", () => albums.close());
   // wins://app/<file> is the page itself; wins://app/picture/<id> is one of the pictures.
@@ -321,6 +342,7 @@ app.whenReady().then(async () => {
       try { const id = p.slice(8), type = drawers.type(id); if (type) return part(drawers.path(id), type, req.headers.get("range")); } catch { /* not there */ }
       return new Response("not found", { status: 404 });
     }
+    if (u.host === "app" && p.startsWith("/nook/")) return nook.view(p.slice(6)).then((v) => (v ? piece(v, req.headers.get("range")) : new Response("", { status: 404 })), () => new Response("", { status: 404 }));
     if (p.startsWith("/bookcover/")) file = books.coverPath(p.slice(11));
     else if (p.startsWith("/picture/")) file = store.imagePath(p.slice(9));
     else if (p.startsWith("/cover/")) file = albums.coverPath(p.slice(7));

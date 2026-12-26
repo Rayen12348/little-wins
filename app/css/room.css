@@ -73,6 +73,11 @@ body:not(.room) .tab.home { display: none; }
 #tTools { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 10px; border-top: 1px dashed rgb(from var(--ink) r g b / .3); } .card #tTools button { text-decoration: underline; text-decoration-color: rgb(from var(--red) r g b / .5); text-underline-offset: 4px; } #tTools button:hover { color: var(--red); }
 @media (max-width: 760px), (max-height: 560px) { #rPanel.drawer { max-height: 38vh; bottom: 12px; left: 12px; } #rPanel.deck { max-height: 40vh; bottom: 12px; left: 12px; } #rHelp { display: none; } }
 
+/* the place behind a book */
+#rPanel.nook { left: 22px; bottom: 26px; width: min(290px, 86vw); max-height: min(70vh, 560px); display: flex; flex-direction: column; } #rPanel .nWord { font: 21px var(--hand); color: var(--ink); background: none; border: 0; border-bottom: 1px dashed rgb(from var(--ink) r g b / .45); outline: none; padding: 4px 0 3px; margin-top: 8px; width: 100%; box-sizing: border-box; } #rPanel .nWord:focus { border-bottom-color: var(--red); } #rPanel .nWord:disabled { opacity: .5; } .nWord::placeholder { color: rgb(from var(--ink) r g b / .42); }
+.nSay { margin-top: 9px !important; line-height: 1.25; } .nSay:empty { display: none; } .nSay.bad { color: var(--red); opacity: 1; } #rPanel.nook .big { align-self: flex-start; }
+#tShow video { display: block; align-self: center; max-width: 100%; max-height: 68vh; background: #000; } #thing[data-kind="video"] .paperCard { width: auto; min-width: min(420px, 90vw); max-width: min(1100px, 92vw); }
+
 #albums .paperCard { width: min(620px, 92vw); height: min(600px, 86vh); padding: 20px 14px 12px; display: flex; flex-direction: column; }
 #aTop { display: flex; align-items: baseline; gap: 16px; padding: 0 12px 12px; }
 #aField { flex: 1; min-width: 0; font: inherit; font-size: 27px; color: inherit; background: none; border: 0; outline: none; border-bottom: 1px dashed rgb(from var(--ink) r g b / .4); } #aField::placeholder { color: rgb(from var(--ink) r g b / .42); }

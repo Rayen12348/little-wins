@@ -74,4 +74,4 @@ class Drawers {
   path(id) { return this.there(id).file; }
   type(id) { return TYPES[ext(this.at(id).name)] || null; }      // only pictures and sound are ever shown inside the app
 }
-module.exports = { Drawers, web, tame };
+module.exports = { Drawers, web, tame, OF, TYPES, ext };

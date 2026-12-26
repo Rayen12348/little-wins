@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("desktop", {
   nameDrawer: call("nameDrawer"), throwAway: call("throwAway"), openThing: call("openThing"), showThing: call("showThing"), openDrawer: call("openDrawer"),
   // Something dropped or pasted: a real file is copied from where it is, a picture that only exists on the clipboard is handed over whole.
   async putIn(n, file, lies) { const from = webUtils.getPathForFile(file); return from ? call("putFile")(n, from, lies) : call("putBytes")(n, file.name || "picture.png", new Uint8Array(await file.arrayBuffer()), lies); },
+  // The place behind a book. A real file is taken from where it is, not copied; what is only on the clipboard is handed over.
+  nook: call("nook"),
+  async stash(file) { const from = webUtils.getPathForFile(file); return from ? call("nook")("put", from) : call("nook")("putBytes", file.name || "picture.png", new Uint8Array(await file.arrayBuffer())); },
   plan: call("plan"), backupRest: call("backupRest"), restoreRest: call("restoreRest"),
   getSettings: call("getSettings"), setSettings: call("setSettings"),
   hide: call("hide"), fullscreen: call("fullscreen"),

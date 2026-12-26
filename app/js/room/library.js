@@ -112,7 +112,7 @@ export function makeLibrary({ scene, runs }) {
   // Plain blocks cast their shadows, and are what a finger finds.
   const solid = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1.05).translate(0, 0.5, -0.47), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), MOST); solid.castShadow = true; solid.count = 0; solid.frustumCulled = false; scene.add(solid);
 
-  let slots = [], over = null, away = null; const cells = new Map(), free = Array.from({ length: MOST }, (_, i) => i), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
+  let slots = [], over = null, away = null, tug = null; const cells = new Map(), free = Array.from({ length: MOST }, (_, i) => i), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
   function draw(b, look) {
     let c = cells.get(b.id); const sig = b.title + b.author + look.color + look.w;
     if (c?.sig === sig) return c.i; if (!c) { if (!free.length) return -1; cells.set(b.id, (c = { i: free.shift() })); } c.sig = sig;
@@ -122,7 +122,7 @@ export function makeLibrary({ scene, runs }) {
   }
   const cellOf = (i, a, n) => a.setXYZW(n, (i % COLS) / COLS, 1 - (Math.floor(i / COLS) + 1) / ROWS, 1 / COLS, 1 / ROWS);
   function place(s, hidden) {
-    P.set(s.x, s.y, s.z + s.out); Q.setFromEuler(E.set(0, s.look.turn, s.lean)); S.set(s.look.w, s.look.h, s.d); if (hidden) S.setScalar(0.0001);
+    P.set(s.x, s.y, s.z + Math.max(s.out, s.pull * 0.85)); Q.setFromEuler(E.set(s.pull * 0.3, s.look.turn, s.lean)); S.set(s.look.w, s.look.h, s.d); if (hidden) S.setScalar(0.0001);
     M.compose(P, Q, S); s.set.setMatrixAt(s.n, M); s.set.instanceMatrix.needsUpdate = true; solid.setMatrixAt(s.i, M); solid.instanceMatrix.needsUpdate = true;
   }
   let turn = 0;
@@ -142,13 +142,14 @@ export function makeLibrary({ scene, runs }) {
       }
       for (const s of slots) keep.add(s.b.id); for (const [bid, c] of cells) if (!keep.has(bid)) { cells.delete(bid); free.push(c.i); }
       for (const s of slots) {
-        s.i = k++; s.d = s.look.h * 0.7; s.z = FRONT - 0.2 - 0.08 * s.d - s.look.back; s.out = old.get(s.b.id)?.out || 0; const t = s.look.banded ? 1 : 0; s.set = sets[t]; s.n = n[t]++;
+        s.i = k++; s.d = s.look.h * 0.7; s.z = FRONT - 0.2 - 0.08 * s.d - s.look.back; s.out = old.get(s.b.id)?.out || 0; s.pull = old.get(s.b.id)?.pull || 0; const t = s.look.banded ? 1 : 0; s.set = sets[t]; s.n = n[t]++;
         s.cell = draw(s.b, s.look); cellOf(s.cell, s.set.geometry.attributes.cell, s.n); tint.set(s.look.color); s.set.geometry.attributes.tint.setXYZ(s.n, tint.r, tint.g, tint.b); place(s, away?.id === s.b.id);
       }
       sets.forEach((o, i) => { o.count = n[i]; o.geometry.attributes.cell.needsUpdate = o.geometry.attributes.tint.needsUpdate = true; }); solid.count = k; solid.boundingSphere = null; if (k) solid.computeBoundingSphere(); me.moved = true;
     },
     hover(id) { over = id; },
-    update(dt) { for (const s of slots) { const to = over === s.b.id ? 0.32 : 0; if (Math.abs(s.out - to) > 0.001) { s.out = damp(s.out, to, 10, dt); if (away?.id !== s.b.id) place(s); } } },
+    pull(id, k) { tug = id ? { id, k } : null; },      // tipped out by its head, as far as the hand has drawn it
+    update(dt) { for (const s of slots) { const to = over === s.b.id ? 0.32 : 0, k = tug?.id === s.b.id ? tug.k : 0; if (Math.abs(s.out - to) > 0.001 || Math.abs(s.pull - k) > 0.001) { s.out = damp(s.out, to, 10, dt); s.pull = damp(s.pull, k, 13, dt); if (away?.id !== s.b.id) place(s); } } },
     // One comes off the shelf: a copy of it with a front cover, for the hand to carry.
     async lift(b) {
       const s = slots.find((x) => x.b.id === b.id), look = lookOf(b), d = look.h * 0.7, root = new THREE.Group(), one = make(geos[look.banded ? 1 : 0], 1), face = await jacket(b), map = new THREE.CanvasTexture(face); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
@@ -156,7 +157,7 @@ export function makeLibrary({ scene, runs }) {
       const front = faceOf(map, d, look.h, new THREE.MeshStandardMaterial({ map, roughness: 0.6 })); front.position.set(look.w / 2 + 0.003, look.h / 2, -d / 2); root.add(front);
       const P0 = one.geometry.attributes.position, round = []; for (let j = 0; j < P0.count; j++) if (P0.getZ(j) > 0) round.push([j, P0.getZ(j)]);      // the rounded back, which sinks out of sight as the cover turns to face you
       const home = s ? P.set(s.x, s.y, s.z + s.out).clone() : new THREE.Vector3(-2.7, LOW, FRONT); root.position.copy(home); if (s) root.rotation.z = s.lean; scene.add(root); away = b; if (s) place(s, true);
-      return { root, home, h: look.h, d, t: look.w, face, flat: true, shine: (k) => { front.show(k); for (const [j, z] of round) P0.setZ(j, z * (1 - 0.97 * k)); P0.needsUpdate = true; }, tilt: s?.lean || 0, book: b, free() { scene.remove(root); one.geometry.dispose(); one.dispose(); map.dispose(); front.free(); away = null; const q = slots.find((x) => x.b.id === b.id); if (q) { q.out = 0; place(q); } } };
+      return { root, home, h: look.h, d, t: look.w, face, flat: true, shine: (k) => { front.show(k); for (const [j, z] of round) P0.setZ(j, z * (1 - 0.97 * k)); P0.needsUpdate = true; }, tilt: s?.lean || 0, book: b, free() { scene.remove(root); one.geometry.dispose(); one.dispose(); map.dispose(); front.free(); away = null; const q = slots.find((x) => x.b.id === b.id); if (q) { q.out = q.pull = 0; place(q); } } };
     },
   };
   return me;
